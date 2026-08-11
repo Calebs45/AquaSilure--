@@ -1,0 +1,59 @@
+﻿# ============================================
+# Secrets et variables d'environnement
+# ============================================
+**/.env
+**/.env.*
+!**/.env.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*service-account*.json
+*serviceAccount*.json
+
+# ============================================
+# Python
+# ============================================
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+.coverage
+htmlcov/
+
+# ============================================
+# Node.js / React / Vite
+# ============================================
+**/node_modules/
+**/.vite/
+**/dist/
+**/build/
+**/coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ============================================
+# Données locales et fichiers temporaires
+# ============================================
+**/uploads/
+**/logs/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# ============================================
+# Éditeurs et système
+# ============================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

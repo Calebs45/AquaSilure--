@@ -1,0 +1,59 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: aquasilure-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: aquasilure_db
+      MYSQL_USER: aquasilure
+      MYSQL_PASSWORD: aquasilure
+    ports:
+      - "3306:3306"
+    volumes:
+      - aquasilure_mysql_data:/var/lib/mysql
+      # Schéma v1.2 complet (métier + membres + audit + invitations + role_plateforme)
+      - ./sql/aquasilure_schema_v1.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/aquasilure_extension_architecture_v1_2.sql:/docker-entrypoint-initdb.d/02_architecture_v12.sql:ro
+      - ./sql/aquasilure_extension_supervision_v1_3.sql:/docker-entrypoint-initdb.d/03_supervision_v13.sql:ro
+      - ./sql/aquasilure_extension_referentiel_v1_4.sql:/docker-entrypoint-initdb.d/04_referentiel_v14.sql:ro
+      - ./sql/aquasilure_extension_installation_lifecycle_v1_5.sql:/docker-entrypoint-initdb.d/05_installation_lifecycle_v15.sql:ro
+      - ./sql/aquasilure_extension_bassin_wizard_v1_6.sql:/docker-entrypoint-initdb.d/06_bassin_wizard_v16.sql:ro
+      - ./sql/aquasilure_extension_station_installation_v1_7.sql:/docker-entrypoint-initdb.d/07_station_installation_v17.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build: .
+    container_name: aquasilure-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: AquaSilure API
+      APP_ENV: development
+      APP_DEBUG: "true"
+      MYSQL_HOST: db
+      MYSQL_PORT: 3306
+      MYSQL_USER: aquasilure
+      MYSQL_PASSWORD: aquasilure
+      MYSQL_DATABASE: aquasilure_db
+      SECRET_KEY: dev-docker-secret-key-change-in-production-32chars
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - aquasilure_logs:/app/logs
+
+volumes:
+  aquasilure_mysql_data:
+  aquasilure_logs:
