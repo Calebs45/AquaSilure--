@@ -18,6 +18,7 @@ float getPhMin();
 float getPhMax();
 float getWaterLevelMinCm();
 float getBasinHeightCm();
+float getTurbidityMax();
 
 // ---------- Accesseurs horaires de nourrissage ----------
 // Nombre d'horaires programmés

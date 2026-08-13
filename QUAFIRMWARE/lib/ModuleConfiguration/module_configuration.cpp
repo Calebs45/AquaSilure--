@@ -17,7 +17,9 @@ static const float TEMP_MIN = 24.0;
 static const float TEMP_MAX = 30.0;
 static const float PH_MIN   = 6.5;
 static const float PH_MAX   = 8.5;
-static const float WATER_LEVEL_MIN_CM = 10.0; // seuil bas critique
+static const float WATER_LEVEL_MIN_CM = 10.0; 
+static const float TURBIDITY_MAX = 70.0; // TODO : à valider avec l'équipe / valeur empirique
+// seuil bas critique
 // Valeur provisoire : elle devra être remplacée par la hauteur réelle
 // reçue du backend lors de l'association de la station.
 static const float BASIN_HEIGHT_CM = 100.0;
@@ -50,10 +52,11 @@ const char* getWifiPassword() { return WIFI_PASSWORD; }
 
 float getTempMin()          { return TEMP_MIN; }
 float getTempMax()          { return TEMP_MAX; }
-float getPhMin()             { return PH_MIN; }
-float getPhMax()             { return PH_MAX; }
+float getPhMin()            { return PH_MIN; }
+float getPhMax ()            { return PH_MAX; }
 float getWaterLevelMinCm()  { return WATER_LEVEL_MIN_CM; }
 float getBasinHeightCm()    { return BASIN_HEIGHT_CM; }
+float getTurbidityMax()     { return TURBIDITY_MAX; }
 
 int getFeedingTimesCount()          { return FEEDING_COUNT; }
 int getFeedingHour(int index)       { return FEEDING_HOURS[index]; }
