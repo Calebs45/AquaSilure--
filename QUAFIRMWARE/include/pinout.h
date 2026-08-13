@@ -35,13 +35,17 @@
 
 
 // ---------- LEDs d'état ----------
-#define PIN_LED1          12
-#define PIN_LED2          0    // strapping pin -> LED la moins critique
-#define PIN_LED3          25
-#define PIN_LED4          32
-#define PIN_LED5          17
+#define PIN_LEDgreen      0    // strapping pin -> état système / alimentation
+#define PIN_LEDbleu       25   // niveau d'eau
+#define PIN_LEDyellow     32   // turbidité
+#define PIN_LEDorange     12   // température
+#define PIN_LEDred        17   // pH
+
+// ---------- Supervision alimentation ----------
+// VIN doit etre raccorde a cette entree via un pont diviseur 100k/27k.
+#define PIN_VIN_ADC       36   // ADC1_CH0
 
 // ---------- Buzzer ----------
-#define PIN_BUZZER        15
+#define PIN_BUZZER         15
 
 #endif

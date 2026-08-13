@@ -2,6 +2,7 @@
 #define SYSTEM_STATE_H
 
 struct SensorReadings {
+  float inputVoltageV = 0.0;
   float temperature = 0.0;
   bool  tempConnected = false;
 
@@ -20,5 +21,17 @@ struct SensorReadings {
 };
 
 extern SensorReadings g_readings;
+
+struct AlarmState {
+  bool startupComplete = false;
+
+  bool tempAlert = false;
+  bool phAlert = false;
+  bool turbidityAlert = false;
+  bool waterLevelAlert = false;
+  bool voltageAlert = false;
+};
+
+extern AlarmState g_alarmState;
 
 #endif
