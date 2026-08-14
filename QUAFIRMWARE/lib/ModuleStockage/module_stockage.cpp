@@ -10,6 +10,10 @@ static const unsigned long LOG_INTERVAL_MS = 5000; // journalisation toutes les 
 
 static const char* LOG_FILENAME = "/journal.csv";
 
+// Capacité totale de la carte, lue une seule fois à l'init (ne change pas
+// pendant l'exécution, inutile de la relire à chaque cycle).
+static uint64_t sdTotalBytes = 0;
+
 void stockageInit() {
   // Le bus SPI (MOSI/MISO/SCK) est déjà partagé avec le TFT.
   // SD.begin() utilise ici uniquement la ligne CS dédiée à la carte.
@@ -20,6 +24,10 @@ void stockageInit() {
   }
 
   sdReady = true;
+  sdTotalBytes = SD.cardSize();
+
+  Serial.printf("[Stockage] Carte SD detectee : %llu Mo.\n",
+                sdTotalBytes / (1024ULL * 1024ULL));
 
   // Si le fichier n'existe pas encore, on écrit l'en-tête CSV une seule fois.
   if (!SD.exists(LOG_FILENAME)) {
@@ -81,4 +89,12 @@ void stockageLogEvent(const char* eventLabel) {
 
 bool stockageIsReady() {
   return sdReady;
+}
+
+uint32_t stockageGetTotalMB() {
+  return sdReady ? static_cast<uint32_t>(sdTotalBytes / (1024ULL * 1024ULL)) : 0;
+}
+
+uint32_t stockageGetUsedMB() {
+  return sdReady ? static_cast<uint32_t>(SD.usedBytes() / (1024ULL * 1024ULL)) : 0;
 }

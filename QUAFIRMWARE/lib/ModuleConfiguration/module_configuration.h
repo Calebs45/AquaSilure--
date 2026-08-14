@@ -27,4 +27,13 @@ int getFeedingTimesCount();
 int getFeedingHour(int index);
 int getFeedingMinute(int index);
 
+
+// ---------- RTC DS1307 ----------
+// Indique si le RTC a été détecté sur le bus I2C au démarrage.
+bool isRtcAvailable();
+ 
+// Lit l'heure courante depuis le RTC (heures/minutes/secondes, 24h).
+// Ne fait rien si le RTC est absent (valeurs laissées inchangées par l'appelant).
+void getCurrentTime(uint8_t &hour, uint8_t &minute, uint8_t &second);
+
 #endif

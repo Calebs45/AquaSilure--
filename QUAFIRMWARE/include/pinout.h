@@ -1,6 +1,9 @@
 #ifndef PINOUT_H
 #define PINOUT_H
 
+// ---------- Bouton poussoir nourrissage manuel ----------
+#define PIN_MANUAL_FEED_BUTTON  39   // GPIO39 / VN — pull-down externe requis (10k)
+
 // ---------- Capteurs ----------
 #define PIN_DS18B20       4
 #define PIN_PH_ADC        34

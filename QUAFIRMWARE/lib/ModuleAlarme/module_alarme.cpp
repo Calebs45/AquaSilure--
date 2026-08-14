@@ -16,19 +16,19 @@ static bool startupComplete = false;
 static const unsigned long STARTUP_DURATION_MS = 6000;
 
 // Chenillard : ordre vert -> bleu -> jaune -> orange -> rouge
-static const unsigned long CHENILLARD_STEP_MS = 300;
+static const unsigned long CHENILLARD_STEP_MS = 400;
 
 // Buzzer de démarrage : 3 bips en ~1.8s (largement sous les 4s autorisées)
 static const uint8_t STARTUP_BEEP_COUNT = 3;
-static const unsigned long STARTUP_BEEP_ON_MS  = 200;
-static const unsigned long STARTUP_BEEP_OFF_MS = 400;
+static const unsigned long STARTUP_BEEP_ON_MS  = 300;
+static const unsigned long STARTUP_BEEP_OFF_MS = 1000;
 
 // ---------------------------------------------------------
 // Surveillance tension VIN — méthode combinée BOD + ADC calibré
 // ---------------------------------------------------------
 static const float VIN_DIVIDER_RATIO = 127.0f / 27.0f; // pont 100k/27k
-static const uint32_t VIN_MIN_MV = 4500;  // seuil critique bas  (4.50 V)
-static const uint32_t VIN_MAX_MV = 6000;  // seuil critique haut (6.00 V, surtension)
+static const uint32_t VIN_MIN_MV = 550;  // seuil critique bas  (4.50 V, 8.5 v)
+static const uint32_t VIN_MAX_MV = 1000;  // seuil critique haut (6.00 V, 10 v surtension)
 
 static bool powerAnomalyDetected = false;     // vrai au boot : BOD OU ADC hors plage
 static bool voltageOutOfRangeNow = false;     // vrai en continu, pendant le fonctionnement
@@ -41,14 +41,17 @@ static const uint8_t VIN_SMOOTH_SAMPLES = 8;
 static uint32_t vinSampleBuffer[VIN_SMOOTH_SAMPLES] = {0};
 static uint8_t vinSampleIndex = 0;
 static bool vinBufferFilled = false;
+
 // Détection BOD (Brownout Detector) — vérifiée une seule fois, au boot précédent
 static bool detectBrownoutAtBoot() {
   return esp_reset_reason() == ESP_RST_BROWNOUT;
 }
 
+
 // Lecture ADC unique, calibrée en mV, ramenée à VIN via le ratio du pont
 static uint32_t readVinMillivolts() {
   uint32_t adcMv = analogReadMilliVolts(PIN_VIN_ADC);
+  Serial.printf("[DEBUG VIN] ADC brut = %u mV\n", adcMv); // TEMPORAIRE
   return static_cast<uint32_t>(adcMv * VIN_DIVIDER_RATIO);
 }
 
@@ -67,6 +70,19 @@ static bool buzzerShouldSound = false;
 static unsigned long lastBuzzerCycleStart = 0;
 static const unsigned long BUZZER_ALERT_INTERVAL_MS = 5000; // bips toutes les 5s (spec eau/turbidité)
 static const unsigned long BUZZER_ALERT_BEEP_MS = 200;
+
+// ---------------------------------------------------------
+// Période de grâce à la reconnexion — Température & pH uniquement
+// (spec section 3B : "dès que les capteurs s'activent... les LEDs
+// s'allument pendant 6 secondes" avant de repasser en logique normale)
+// ---------------------------------------------------------
+static const unsigned long SENSOR_ACTIVATION_HOLD_MS = 6000;
+
+static bool tempWasConnected = false;
+static unsigned long tempActivationHoldUntil = 0;
+
+static bool phWasConnected = false;
+static unsigned long phActivationHoldUntil = 0;
 
 void alarmeInit() {
   pinMode(PIN_LEDgreen,  OUTPUT);
@@ -178,12 +194,13 @@ static void updateStartupSequence(unsigned long elapsed) {
     digitalWrite(PIN_BUZZER, LOW);
   }
 }
-
 /*---------------------------------------------------------------------*/
 // Supervision en fonctionnement normal (après la phase de démarrage)
 // -----------------------------------------------------------------
 static void updateNormalSupervision() {
-  // --- Niveau d'eau (LEDbleu) ---
+  unsigned long now = millis();
+
+  // --- Niveau d'eau (LEDbleu) — pas de période de grâce, spec 3A ---
   bool waterActive = g_readings.ultrasonicOk;
   bool waterCritical = waterActive && (g_readings.waterLevelCm < getWaterLevelMinCm());
   g_alarmState.waterLevelAlert = waterCritical;
@@ -192,7 +209,7 @@ static void updateNormalSupervision() {
   else if (waterCritical) applyLedState(PIN_LEDbleu, LED_BLINK);
   else                     applyLedState(PIN_LEDbleu, LED_ON);
 
-  // --- Turbidité (LEDyellow) ---
+  // --- Turbidité (LEDyellow) — pas de période de grâce, spec 3A ---
   bool turbidityActive = g_readings.turbidityConnected;
   bool turbidityCritical = turbidityActive && (g_readings.turbidity > getTurbidityMax());
   g_alarmState.turbidityAlert = turbidityCritical;
@@ -201,25 +218,42 @@ static void updateNormalSupervision() {
   else if (turbidityCritical) applyLedState(PIN_LEDyellow, LED_BLINK);
   else                         applyLedState(PIN_LEDyellow, LED_ON);
 
-  // --- Température (LEDorange) ---
+  // --- Température (LEDorange) — spec 3B : 6s de grâce à la reconnexion ---
   bool tempActive = g_readings.tempConnected;
-  bool tempCritical = tempActive &&
+
+  // Détection du front déconnecté -> connecté : démarre la période de grâce.
+  if (tempActive && !tempWasConnected) {
+    tempActivationHoldUntil = now + SENSOR_ACTIVATION_HOLD_MS;
+  }
+  tempWasConnected = tempActive;
+
+  bool tempInHold = tempActive && (now < tempActivationHoldUntil);
+  bool tempCritical = tempActive && !tempInHold &&
                        (g_readings.temperature < getTempMin() ||
                         g_readings.temperature > getTempMax());
-  g_alarmState.tempAlert = tempCritical;
+  g_alarmState.tempAlert = tempCritical; // suspendu pendant la période de grâce
 
-  if (!tempActive)      applyLedState(PIN_LEDorange, LED_OFF);
+  if (!tempActive)       applyLedState(PIN_LEDorange, LED_OFF);
+  else if (tempInHold)   applyLedState(PIN_LEDorange, LED_ON);   // grâce : fixe, pas de clignotement
   else if (tempCritical) applyLedState(PIN_LEDorange, LED_BLINK);
   else                    applyLedState(PIN_LEDorange, LED_ON);
 
-  // --- pH (LEDred) ---
+  // --- pH (LEDred) — spec 3B : 6s de grâce à la reconnexion ---
   bool phActive = g_readings.phConnected;
-  bool phCritical = phActive &&
+
+  if (phActive && !phWasConnected) {
+    phActivationHoldUntil = now + SENSOR_ACTIVATION_HOLD_MS;
+  }
+  phWasConnected = phActive;
+
+  bool phInHold = phActive && (now < phActivationHoldUntil);
+  bool phCritical = phActive && !phInHold &&
                      (g_readings.phValue < getPhMin() ||
                       g_readings.phValue > getPhMax());
-  g_alarmState.phAlert = phCritical;
+  g_alarmState.phAlert = phCritical; // suspendu pendant la période de grâce
 
-  if (!phActive)      applyLedState(PIN_LEDred, LED_OFF);
+  if (!phActive)       applyLedState(PIN_LEDred, LED_OFF);
+  else if (phInHold)   applyLedState(PIN_LEDred, LED_ON);   // grâce : fixe, pas de clignotement
   else if (phCritical) applyLedState(PIN_LEDred, LED_BLINK);
   else                  applyLedState(PIN_LEDred, LED_ON);
 
@@ -227,7 +261,8 @@ static void updateNormalSupervision() {
   //     pendant le fonctionnement normal, pas seulement au boot ---
   applyLedState(PIN_LEDgreen, voltageOutOfRangeNow ? LED_BLINK : LED_ON);
 
-  // --- Buzzer d'alerte : actif si au moins une anomalie critique ---
+  // --- Buzzer d'alerte : actif si au moins une anomalie critique
+  //     (les capteurs en période de grâce ne déclenchent pas le buzzer) ---
   buzzerShouldSound = tempCritical || phCritical || turbidityCritical || waterCritical || voltageOutOfRangeNow;
 }
 

@@ -4,6 +4,9 @@
 #include "module_acquisition.h"
 #include "module_stockage.h"
 #include "module_alarme.h"
+#include "module_affichage.h"
+#include "module_nourrissage.h"
+#include "module_communication.h"
 
 
 SensorReadings g_readings;
@@ -18,6 +21,9 @@ void setup() {
   acquisitionInit();
   stockageInit();
   alarmeInit();
+  affichageInit();
+  nourrissageInit();
+  communicationInit();
 }
 
 void loop() {
@@ -25,6 +31,16 @@ void loop() {
   acquisitionUpdate();
   stockageUpdate();
   alarmeUpdate();
+  affichageUpdate();
+  nourrissageUpdate();
+  communicationUpdate();
+
+  //test de la celule de nourrisage.
+  static bool testTriggered = false;
+  if (!testTriggered && millis() > 7000) {
+    testTriggered = true;
+    nourrissageRequestManualFeed();
+  }
 
   // Affichage temporaire de controle dans le moniteur serie.
   static unsigned long lastPrint = 0;
