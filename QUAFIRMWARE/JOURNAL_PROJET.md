@@ -1,6 +1,6 @@
 # Journal de projet — QUAFIRMWARE
 
-Ce document est le journal de suivi du firmware ESP32 de la station piscicole intelligente. Toute modification fonctionnelle, matérielle ou de configuration doit y être ajoutée au moment où elle est réalisée, avec son niveau de validation.
+Ce document est le journal de suivi du firmware ESP32 du prototype iot (QUAHARDSTAION) DU système de station aquacole intélligente. Toute modification fonctionnelle, matérielle ou de configuration doit y être ajoutée au moment où elle est réalisée, avec son niveau de validation.
 
 ## Règle de mise à jour
 

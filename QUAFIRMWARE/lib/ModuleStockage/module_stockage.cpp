@@ -6,17 +6,20 @@
 
 static bool sdReady = false;
 static unsigned long lastLogTime = 0;
-static const unsigned long LOG_INTERVAL_MS = 5000; // journalisation toutes les 5s
+static const unsigned long LOG_INTERVAL_MS = 120000; // Journalisation toutes les 2 minutes
 
-static const char* LOG_FILENAME = "/journal.csv";
+// Chemin d'accès et nom du fichier CSV à la racine de la carte SD
+static const char* LOG_FILENAME = "/journal.csv"; 
 
-// Capacité totale de la carte, lue une seule fois à l'init (ne change pas
-// pendant l'exécution, inutile de la relire à chaque cycle).
 static uint64_t sdTotalBytes = 0;
 
 void stockageInit() {
-  // Le bus SPI (MOSI/MISO/SCK) est déjà partagé avec le TFT.
-  // SD.begin() utilise ici uniquement la ligne CS dédiée à la carte.
+
+  // 1. Configurer la broche CS en sortie et la désactiver par défaut (HIGH)
+  pinMode(PIN_SD_CS, OUTPUT);
+  digitalWrite(PIN_SD_CS, HIGH);
+  
+  // Initialisation du bus SD avec le pin CS dédié
   if (!SD.begin(PIN_SD_CS)) {
     Serial.println("[Stockage] Carte SD absente ou illisible.");
     sdReady = false;
@@ -29,7 +32,7 @@ void stockageInit() {
   Serial.printf("[Stockage] Carte SD detectee : %llu Mo.\n",
                 sdTotalBytes / (1024ULL * 1024ULL));
 
-  // Si le fichier n'existe pas encore, on écrit l'en-tête CSV une seule fois.
+  // Création de l'en-tête CSV si le fichier n'existe pas
   if (!SD.exists(LOG_FILENAME)) {
     File file = SD.open(LOG_FILENAME, FILE_WRITE);
     if (file) {
@@ -50,10 +53,11 @@ static void writeReadingsLine() {
   File file = SD.open(LOG_FILENAME, FILE_APPEND);
   if (!file) {
     Serial.println("[Stockage] Echec ouverture fichier journal.");
-    sdReady = false; // on suppose la carte défaillante, sera retentée plus tard
+    sdReady = false; // Carte déconnectée ou défaillante
     return;
   }
 
+  // Inscription des 5 valeurs de capteurs (colonne événement laissée vide)
   file.printf("%lu,%.2f,%.2f,%.2f,%.2f,%.2f,\n",
               millis(),
               g_readings.temperature,
@@ -71,10 +75,6 @@ void stockageUpdate() {
   lastLogTime = now;
 
   writeReadingsLine();
-
-  // TODO (à activer une fois ModuleCommunication prêt) :
-  // si le réseau est indisponible, marquer cette ligne comme "à synchroniser"
-  // plutôt que de simplement journaliser localement.
 }
 
 void stockageLogEvent(const char* eventLabel) {
@@ -83,6 +83,7 @@ void stockageLogEvent(const char* eventLabel) {
   File file = SD.open(LOG_FILENAME, FILE_APPEND);
   if (!file) return;
 
+  // Enregistrement d'un événement système (les colonnes capteurs restent vides)
   file.printf("%lu,,,,,,%s\n", millis(), eventLabel);
   file.close();
 }

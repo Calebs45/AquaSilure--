@@ -16,7 +16,7 @@ static bool startupComplete = false;
 static const unsigned long STARTUP_DURATION_MS = 6000;
 
 // Chenillard : ordre vert -> bleu -> jaune -> orange -> rouge
-static const unsigned long CHENILLARD_STEP_MS = 400;
+static const unsigned long CHENILLARD_STEP_MS = 2400;
 
 // Buzzer de démarrage : 3 bips en ~1.8s (largement sous les 4s autorisées)
 static const uint8_t STARTUP_BEEP_COUNT = 3;
@@ -27,8 +27,11 @@ static const unsigned long STARTUP_BEEP_OFF_MS = 1000;
 // Surveillance tension VIN — méthode combinée BOD + ADC calibré
 // ---------------------------------------------------------
 static const float VIN_DIVIDER_RATIO = 127.0f / 27.0f; // pont 100k/27k
-static const uint32_t VIN_MIN_MV = 550;  // seuil critique bas  (4.50 V, 8.5 v)
-static const uint32_t VIN_MAX_MV = 1000;  // seuil critique haut (6.00 V, 10 v surtension)
+static const uint32_t VIN_MIN_MV = 4500;  // seuil critique bas  (4.50 V)
+static const uint32_t VIN_MAX_MV = 6000;  // seuil critique haut (6.00 V, surtension)
+// Correction : les valeurs précédentes (550 / 1000) étaient exprimées en centaines
+// de mV au lieu de mV, ce qui déclenchait une fausse alerte de surtension en continu,
+// dès la mise sous tension, quelle que soit la tension réelle d'alimentation.
 
 static bool powerAnomalyDetected = false;     // vrai au boot : BOD OU ADC hors plage
 static bool voltageOutOfRangeNow = false;     // vrai en continu, pendant le fonctionnement
@@ -51,7 +54,6 @@ static bool detectBrownoutAtBoot() {
 // Lecture ADC unique, calibrée en mV, ramenée à VIN via le ratio du pont
 static uint32_t readVinMillivolts() {
   uint32_t adcMv = analogReadMilliVolts(PIN_VIN_ADC);
-  Serial.printf("[DEBUG VIN] ADC brut = %u mV\n", adcMv); // TEMPORAIRE
   return static_cast<uint32_t>(adcMv * VIN_DIVIDER_RATIO);
 }
 
@@ -69,7 +71,7 @@ static bool blinkPhase = false;
 static bool buzzerShouldSound = false;
 static unsigned long lastBuzzerCycleStart = 0;
 static const unsigned long BUZZER_ALERT_INTERVAL_MS = 5000; // bips toutes les 5s (spec eau/turbidité)
-static const unsigned long BUZZER_ALERT_BEEP_MS = 200;
+static const unsigned long BUZZER_ALERT_BEEP_MS = 1500;
 
 // ---------------------------------------------------------
 // Période de grâce à la reconnexion — Température & pH uniquement
@@ -99,8 +101,7 @@ void alarmeInit() {
   digitalWrite(PIN_LEDred,    LOW);
   digitalWrite(PIN_BUZZER,    LOW);
 
-  analogSetPinAttenuation(PIN_VIN_ADC, ADC_11db); // plage ~0-3.3V en entrée ADC
-
+  analogSetPinAttenuation(PIN_VIN_ADC, ADC_11db); // plage ~0-3.3V en entrée 
   // --- Diagnostic combiné au démarrage ---
   bool brownoutAtBoot = detectBrownoutAtBoot();
   uint32_t vinNowMv = readVinMillivolts();
@@ -181,7 +182,7 @@ static void updateStartupSequence(unsigned long elapsed) {
   digitalWrite(PIN_LEDbleu,   elapsed >= 1 * CHENILLARD_STEP_MS ? HIGH : LOW);
   digitalWrite(PIN_LEDyellow, elapsed >= 2 * CHENILLARD_STEP_MS ? HIGH : LOW);
   digitalWrite(PIN_LEDorange, elapsed >= 3 * CHENILLARD_STEP_MS ? HIGH : LOW);
-  digitalWrite(PIN_LEDred,    elapsed >= 4 * CHENILLARD_STEP_MS ? HIGH : LOW);
+  digitalWrite(PIN_LEDred,    elapsed >= 3 * CHENILLARD_STEP_MS ? HIGH : LOW);
 
   // --- Buzzer : 3 bips espacés, non-bloquant ---
   unsigned long cycleLength = STARTUP_BEEP_ON_MS + STARTUP_BEEP_OFF_MS;

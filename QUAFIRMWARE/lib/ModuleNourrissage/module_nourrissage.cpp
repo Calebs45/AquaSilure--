@@ -17,7 +17,7 @@ static const int ANGLE_OPEN   = 90;
 // ---------------------------------------------------------
 static const unsigned long BUTTON_DEBOUNCE_MS = 50;
 static bool lastButtonRawState = false;
-static bool buttonStableState = false;
+static bool buttonStableState = false;/* Constante de déclaration de l'état stable du botton*/
 static unsigned long lastButtonChangeTime = 0;
 
 static bool manualTriggerRequested = false;

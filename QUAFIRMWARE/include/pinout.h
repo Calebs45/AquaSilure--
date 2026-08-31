@@ -5,7 +5,7 @@
 #define PIN_MANUAL_FEED_BUTTON  39   // GPIO39 / VN — pull-down externe requis (10k)
 
 // ---------- Capteurs ----------
-#define PIN_DS18B20       4
+#define PIN_DS18B20       5
 #define PIN_PH_ADC        34
 #define PIN_TURBIDITY_ADC 35
 #define PIN_HX711_DT      26
@@ -28,13 +28,12 @@
 #define PIN_SPI_SCK       18
 
 // ---------- Écran TFT (lignes propres, en plus du bus SPI commun) ----------
-#define PIN_TFT_CS        5
+#define PIN_TFT_CS        4
 #define PIN_TFT_DC        2
-#define TFT_RST_PIN       -1   // câblé en dur sur 3.3V (pas de GPIO utilisé)
+#define TFT_RST_PIN      -1   // câVblé en dur sur 3.3V (pas de GPIO utilisé)
+#define TFT_BLK_PIN      -1
 
-
-// ---------- Carte MicroSD (ligne CS propre, en plus du bus SPI commun) ----------
-#define PIN_SD_CS         21
+#define PIN_SD_CS           21
 
 
 // ---------- LEDs d'état ----------

@@ -38,26 +38,14 @@ void communicationInit() {
   }
 
   Serial.printf("[Communication] Connexion Wi-Fi à '%s'...\n", ssid);
-  WiFi.begin(ssid, password);
+  WiFi.begin(ssid, password); // non-bloquant : la connexion se fait en arrière-plan
   wifiState = WIFI_CONNECTING;
 
-  // Attendre 10 secondes la connexion
-  unsigned long startTime = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - startTime < 10000) {
-    delay(500);
-    Serial.print(".");
-  }
-
-  if (WiFi.status() == WL_CONNECTED) {
-    wifiState = WIFI_CONNECTED;
-    Serial.printf("\n[Communication] Wi-Fi connecté ! IP : %s\n", WiFi.localIP().toString().c_str());
-    
-    // Synchroniser l'heure via NTP si disponible
-    communicationSyncTime();
-  } else {
-    wifiState = WIFI_ERROR;
-    Serial.println("\n[Communication] ERREUR : Échec de la connexion Wi-Fi");
-  }
+  // La détection de la connexion effective se fait de façon non-bloquante
+  // dans communicationUpdate() (déjà appelé à chaque tour de loop()).
+  // Retirer le blocage while/delay() précédent évite de figer tout le setup()
+  // jusqu'à 10 secondes, ce qui retardait entre autres la séquence de démarrage
+  // du buzzer/LEDs gérée par ModuleAlarme.
 }
 
 // -------------------------------------------------------
@@ -68,7 +56,8 @@ void communicationUpdate() {
   if (WiFi.status() == WL_CONNECTED) {
     if (wifiState != WIFI_CONNECTED) {
       wifiState = WIFI_CONNECTED;
-      Serial.println("[Communication] Wi-Fi reconnecté");
+      Serial.printf("[Communication] Wi-Fi connecté ! IP : %s\n", WiFi.localIP().toString().c_str());
+      communicationSyncTime(); // déclenché une seule fois, au moment réel de la connexion
     }
   } else {
     if (wifiState == WIFI_CONNECTED) {
@@ -99,8 +88,14 @@ WiFiConnectionState communicationGetWiFiState() {
 // Récupérer le SSID connecté
 // -------------------------------------------------------
 const char* communicationGetWiFiSSID() {
+  // Le buffer statique évite un pointeur pendant : WiFi.SSID() retourne un
+  // String temporaire ; appeler .c_str() dessus renverrait un pointeur vers
+  // une mémoire déjà libérée dès la fin de cette fonction.
+  static char ssidBuffer[33]; // 32 caractères max pour un SSID + terminateur
+
   if (wifiState == WIFI_CONNECTED) {
-    return WiFi.SSID().c_str();
+    WiFi.SSID().toCharArray(ssidBuffer, sizeof(ssidBuffer));
+    return ssidBuffer;
   }
   return "N/A";
 }
@@ -156,7 +151,7 @@ void communicationSendAlarmNotification(const char* alarmType, const char* messa
   if (wifiState != WIFI_CONNECTED) {
     Serial.println("[Communication] Impossible d'envoyer alerte : Wi-Fi non connecté");
     return;
-  }
+  }  
 
   // TODO: Implémenter l'envoi d'alerte en priorité (HTTP POST urgent ou WebSocket)
   Serial.printf("[Communication] Alerte '%s' : %s (TODO: envoyer au serveur)\n", alarmType, message);

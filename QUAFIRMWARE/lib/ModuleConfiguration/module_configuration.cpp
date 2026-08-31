@@ -12,17 +12,17 @@ static const char* WIFI_PASSWORD = "TODO_PASSWORD";
 
 // ---------------------------------------------------------
 // Seuils critiques — valeurs de départ, à ajuster avec
-// l'équipe selon les besoins réels du silure africain
+// l'équipe selon les besoins réels de l'espèce choisie
 // ---------------------------------------------------------
 static const float TEMP_MIN = 24.0;
 static const float TEMP_MAX = 30.0;
 static const float PH_MIN   = 6.5;
 static const float PH_MAX   = 8.5;
 static const float WATER_LEVEL_MIN_CM = 10.0;
-static const float TURBIDITY_MAX = 70.0; // TODO : à valider avec l'équipe / valeur empirique
+static const float TURBIDITY_MAX = 25.0; // TODO : à valider avec l'équipe / valeur empirique
 // Valeur provisoire : elle devra être remplacée automatiquement par la hauteur réelle
 // reçue du backend lors de l'association de la station.
-static const float BASIN_HEIGHT_CM = 100.0;
+static const float BASIN_HEIGHT_CM = 10.5;
 
 // ---------------------------------------------------------
 // Horaires de nourrissage — exemple : 3 repas/jour
