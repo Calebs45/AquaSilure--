@@ -131,7 +131,7 @@ static void updateReadings() {
   if (g_readings.ultrasonicOk) {
     drawValue(ROW_WATER, String(g_readings.waterLevelCm, 1) + "cm", TFT_WHITE);
   } else {
-    drawValue(ROW_WATER, "--- deconnecté", TFT_DARKGREY);
+    drawValue(ROW_WATER, "--- déconnecté", TFT_DARKGREY);
   }
 
   if (g_readings.hx711Connected) {
